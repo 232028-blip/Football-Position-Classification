@@ -89,6 +89,8 @@ EA Sports FC player has a rating in the next edition and, if so, (2) whether
 that next-edition Overall rating rises substantially, stays similar, or falls
 substantially?
 
+In the recent meeting before Lab of 9th week, the proposed new feature in the findings is to show the factors that are most and least effective in the prediction of player performance rating. i.e if a player gets an increase in rating for the upcoming year, the factors that made the least contribution in the prediction will be showed by applying "Tail" to the list of features. this rule will also work vice versa in case of decrease in future rating, it will also show the factors that impacted the most in the decrease in rating. The reason in doing such is so that the player can focus on the weak factors that affect its rating and can work on those factors to get more ratings in the future.
+
 The idea in one line: predict whether the player will have a rating in the
 next FIFA/FC edition; then, conditional on a next-edition rating existing,
 predict whether that rating will rise sharply, stay similar, or fall sharply.

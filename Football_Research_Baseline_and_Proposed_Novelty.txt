@@ -1,3 +1,6 @@
+Historical proposal. For the implemented next-edition forecast and its results,
+see docs/next-edition-research.md. For deployment, see docs/lab13-reproducibility.md.
+
 FOOTBALL PLAYER RATING RESEARCH: PREVIOUS WORK AND PROPOSED EXTENSION
 
 Name: M.Rehan

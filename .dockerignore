@@ -1,8 +1,9 @@
 **
-!/requirements.txt
-!/football_position_classification.py
-!/utils.py
-!/backend/
-!/backend/app.py
-!/backend/forecast.py
-!/backend/train_forecast.py
+!requirements.txt
+!football_position_classification.py
+!utils.py
+!backend/
+backend/**
+!backend/app.py
+!backend/forecast.py
+!backend/train_forecast.py

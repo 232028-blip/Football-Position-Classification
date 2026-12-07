@@ -1,8 +1,8 @@
 <main class="shell">
   <header>
     <p class="eyebrow">EA SPORTS FIFA · 2015–2023 PLAYER ATTRIBUTES</p>
-    <h1>Football position classifier</h1>
-    <p>Enter a player's numeric attributes to classify the position group as Goalkeeper, Defender, Midfielder, or Forward.</p>
+    <h1>Football player analysis</h1>
+    <p>Classify a player's position group or forecast their next-edition FIFA rating.</p>
   </header>
 
   @if (staticDemo) {
@@ -11,8 +11,15 @@
     </aside>
   }
 
+  <nav class="tool-nav" aria-label="Player analysis tools">
+    <button type="button" [class.secondary]="tool !== 'position'" [attr.aria-pressed]="tool === 'position'" (click)="tool = 'position'">Position classifier</button>
+    <button type="button" [class.secondary]="tool !== 'forecast'" [attr.aria-pressed]="tool === 'forecast'" (click)="tool = 'forecast'">Next-edition forecast</button>
+  </nav>
+  @if (tool === 'forecast') {
+    <app-forecast [staticDemo]="staticDemo" />
+  } @else {
   <div class="toolbar">
-    <h2>Player attributes <span>({{ fields.length }} inputs)</span></h2>
+    <h2>Football position classifier <span>({{ fields.length }} inputs)</span></h2>
     <button type="button" class="secondary" (click)="loadExample()">Fill sample player</button>
   </div>
   <form (ngSubmit)="submit()" #playerForm="ngForm">
@@ -51,5 +58,6 @@
       }
       <p>{{ result.disclaimer }}</p>
     </section>
+  }
   }
 </main>

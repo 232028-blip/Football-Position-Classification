@@ -1,46 +1,50 @@
-# Football Position Classification
+# Football player analysis
 
-A local Flask and Angular application for the existing EA Sports FIFA **position classification** project. The fitted Random Forest or XGBoost model classifies one player snapshot as Defender, Forward, Goalkeeper, or Midfielder. Future edition rating prediction is a separate research idea and is not implemented here.
+This project uses Stefano Leone's [FIFA 23 complete player dataset](https://www.kaggle.com/datasets/stefanoleone992/fifa-23-complete-player-dataset) to classify positions and forecast next-edition outcomes. The original position classifier uses 41 numeric inputs. The forecast first predicts record availability, then classifies Overall change as Rise, Similar, or Fall and explains the result with TreeSHAP.
 
-## Data and model
+## Prepare the models
 
-- Source: [Stefano Leone's FIFA 23 complete player dataset](https://www.kaggle.com/datasets/stefanoleone992/fifa-23-complete-player-dataset), using the project's 2015–2023 male-player CSV.
-- Existing training script: `football_position_classification.py` (41 numeric inputs, player-grouped split, Random Forest and XGBoost).
-- The form permits absent Goalkeeping Speed and Mentality Composure ratings; the saved imputer fills them as in training.
-- The training script exports `backend/models/model_bundle.joblib` with its fitted preprocessing pipeline, position encoder and exact input order.
-- The full CSV and fitted model are deliberately excluded from Git. The downloadable lab package includes both for local use; a fresh GitHub clone requires the CSV and a training run to recreate its fitted model. Commit only the included numerical sample row and JSON payload.
-
-## Run locally
-
-Use Python 3.12, a [Node.js version supported by Angular 22](https://angular.dev/reference/versions), and npm. Open this existing repository in VS Code. Run in PowerShell at the repository root:
+Place the project CSV at `data/FIFA_Male_Players_2015_2023.csv`. Use Python 3.12 and Node.js 24 for the native setup. From the repository root in PowerShell:
 
 ```powershell
-py -0p
 py -3.12 -m venv .venv
-& ".\.venv\Scripts\python.exe" -m pip install -r backend/requirements.txt
+& .\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+& .\.venv\Scripts\python.exe football_position_classification.py --experiment baseline
+& .\.venv\Scripts\python.exe -m backend.train_forecast --sensitivity
 ```
 
-If `py -3.12` is unavailable, check the interpreters reported by `py -0p`. The pinned XGBoost 3.4.1 requires Python 3.12 or newer; Python 3.11 will not install these requirements. The included model was created on Python 3.12, and cross-version loading has not been verified. The lab package already includes the CSV at `data/FIFA_Male_Players_2015_2023.csv` and a bundle at `backend/models/model_bundle.joblib`, so retraining is optional if the bundle loads in your compatible environment.
+Training writes the trusted local bundles into `backend/models/`. The original model can reuse a compatible bundle from the earlier lab. The full CSV and model bundles are excluded from Git and Docker images.
 
-```powershell
-& ".\.venv\Scripts\python.exe" football_position_classification.py --experiment baseline
-& ".\.venv\Scripts\python.exe" backend/make_payload.py
-& ".\.venv\Scripts\python.exe" backend/test_pipeline.py
-& ".\.venv\Scripts\python.exe" -m pytest -q tests/test_utils.py backend/tests
-```
+## Run the native application
 
-In **Terminal 1**, from the root, run `& ".\.venv\Scripts\python.exe" backend/app.py` and keep it open. In **Terminal 2**:
+Run `& .\.venv\Scripts\python.exe backend/app.py` in one PowerShell terminal at the root. In a second terminal:
 
 ```powershell
 cd frontend
 npm ci
-npm run start -- --proxy-config proxy.conf.json
+npm start -- --proxy-config proxy.conf.json
 ```
 
-Open [http://localhost:4200](http://localhost:4200), click **Fill sample player**, then **Run local prediction**. The dev proxy forwards `/api/predict` to local Flask on port 5000. Terminal 3 can run `npm run build` in `frontend`.
+Open [the Angular app](http://localhost:4200). Fill the sample and run a position prediction, or open **Next-edition forecast** and load the examples. Search also accepts player name or ID and a starting edition.
 
-## GitHub lab
+## Run with Docker Compose
 
-The existing repository is already initialized and has an `origin` remote. New workflows in `.github/workflows/ci.yml` and `.github/workflows/pages.yml` run on a push to `main`; Pages must be configured under **Settings → Pages → Source: GitHub Actions**. The expected static site URL is [232028-blip.github.io/Football-Position-Classification/](https://232028-blip.github.io/Football-Position-Classification/).
+With the dataset available, the optional trainer can generate the same files from Docker:
 
-GitHub Actions checks source/feature alignment and builds Angular. It does not run model-dependent API tests because the fitted artifact is excluded. GitHub Pages hosts the Angular interface **without a Python server** and disables prediction there. Local API results and CI coverage are described in [the technical report](docs/technical_report.md). Keep the original `GITHUB_LAB_STEPS.md` for the earlier collaboration lab.
+```powershell
+docker compose --profile training run --build --rm trainer
+docker compose --profile training run --rm trainer python -m backend.train_forecast --sensitivity
+```
+
+After releasing ports 4200 and 5000 from the native run:
+
+```powershell
+docker compose up --build -d --wait
+docker compose ps
+```
+
+Open [the app](http://localhost:4200). Nginx serves Angular and proxies browser requests under `/api/` to Flask. Run `docker compose down` to stop the stack. GitHub Actions builds both images and runs source and frontend checks. The existing GitHub Pages site provides a static preview of the interface.
+
+- [Lab 13 reproducibility and deployment](docs/lab13-reproducibility.md)
+- [Next-edition research method and results](docs/next-edition-research.md)
+- [Original position classification technical report](docs/technical_report.md)

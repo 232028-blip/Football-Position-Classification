@@ -1,0 +1,86 @@
+<section aria-labelledby="forecast-heading">
+  <h2 id="forecast-heading">Next-edition forecast</h2>
+  <p>Search FIFA 15–22 snapshots by player name or ID. The model predicts whether a next-edition
+    record will be observed and then forecasts how its Overall rating could change.</p>
+  @if (!staticDemo()) {
+    <form (ngSubmit)="search()">
+      <div class="grid">
+        <label>Player name or ID
+          <input type="search" name="query" maxlength="100" required [(ngModel)]="query">
+        </label>
+        <label>Starting edition
+          <select name="edition" [(ngModel)]="edition">
+            @for (year of editions; track year) { <option [value]="year">FIFA {{ year }}</option> }
+          </select>
+        </label>
+      </div>
+      <button type="submit" [disabled]="busy() || !query.trim()">Search players</button>
+      <button type="button" class="secondary" [disabled]="busy()" (click)="search(true)">Load example players</button>
+    </form>
+    @if (busy()) { <p role="status">Requesting forecast data…</p> }
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    @if (searched() && !players().length) { <p role="status">No matching player snapshots.</p> }
+    @if (players().length) {
+      <h3>Player snapshots</h3>
+      <ul class="snapshot-list">
+        @for (player of players(); track player.id + '-' + player.edition) {
+          <li><button type="button" class="secondary" [disabled]="busy()" (click)="predict(player)"
+            [attr.aria-pressed]="selected()?.id === player.id && selected()?.edition === player.edition">
+            {{ player.name }} · FIFA {{ player.edition }} · Overall {{ player.overall }}
+          </button></li>
+        }
+      </ul>
+    }
+    @if (result(); as result) {
+      <section class="result" aria-live="polite">
+        <h3>{{ selected()?.name }} · FIFA {{ result.next_edition }} · {{ result.prediction }}</h3>
+        <p>Probability of an observed next-edition record: <strong>{{ percent(result.record_probability) }}</strong></p>
+        @if (result.prediction === 'No record') {
+          <p>This outcome refers to record availability in the dataset.</p>
+        } @else {
+          <p>Conditional rating probabilities for players with an observed next-edition record.
+            Rise and fall require at least {{ result.threshold }} Overall points in either direction.</p>
+          <ul>
+            @for (outcome of ['Fall', 'Similar', 'Rise']; track outcome) {
+              <li>{{ outcome }}: {{ percent(result.probabilities[outcome]) }}</li>
+            }
+          </ul>
+        }
+        <h4>Factors for “{{ result.prediction }}”</h4>
+        <p>TreeSHAP measures how features moved this prediction from the model's
+          {{ percent(result.explanation.baseline) }} reference probability.</p>
+        <div class="grid">
+          <div><strong>Most influential</strong>
+            <ul>@for (factor of result.explanation.most; track factor.feature) {
+              <li>{{ label(factor.feature) }} · {{ points(factor.contribution) }}</li>
+            }</ul>
+          </div>
+          <div><strong>Strongest supporting</strong>
+            <ul>@for (factor of result.explanation.supporting; track factor.feature) {
+              <li>{{ label(factor.feature) }} · {{ points(factor.contribution) }}</li>
+            } @empty { <li>None</li> }</ul>
+          </div>
+          <div><strong>Strongest opposing</strong>
+            <ul>@for (factor of result.explanation.opposing; track factor.feature) {
+              <li>{{ label(factor.feature) }} · {{ points(factor.contribution) }}</li>
+            } @empty { <li>None</li> }</ul>
+          </div>
+          <div><strong>Least influential</strong>
+            <ul>@for (factor of result.explanation.least; track factor.feature) {
+              <li>{{ label(factor.feature) }} · {{ points(factor.contribution) }}</li>
+            }</ul>
+          </div>
+        </div>
+        @if (result.scenarios.length) {
+          <h4>Skill what-if scenarios</h4>
+          <p>Each scenario raises one input by up to five points and reports the change in modeled
+            rise probability. Use these as model sensitivity estimates.</p>
+          <ul>@for (scenario of result.scenarios; track scenario.feature) {
+            <li>{{ label(scenario.feature) }} {{ scenario.from }} → {{ scenario.to }} ·
+              {{ points(scenario.rise_probability_change) }}</li>
+          }</ul>
+        }
+      </section>
+    }
+  }
+</section>

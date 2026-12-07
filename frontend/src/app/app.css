@@ -20,3 +20,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .result { margin-top: 26px; padding: 20px; border-radius: 8px; background: #e3f2fc; }
 .result ul { columns: 2; line-height: 1.8; }
 @media (max-width: 570px) { .toolbar { align-items: flex-start; flex-direction: column; } h1 { font-size: 1.8rem; } }
+.tool-nav { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.25rem 0; }
+.snapshot-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+select, input[type="search"] { font: inherit; width: 100%; padding: 0.5rem; }

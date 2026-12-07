@@ -1,5 +1,6 @@
+import { ForecastPanel } from './forecast';
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FEATURES } from './feature-schema';
 import { PredictionResponse, PredictionService } from './prediction.service';
@@ -7,11 +8,12 @@ import { PredictionResponse, PredictionService } from './prediction.service';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ForecastPanel],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App {
+  tool: 'position' | 'forecast' = 'position';
   readonly fields = FEATURES;
   readonly groups = [...new Set(FEATURES.map(field => field.group))];
   readonly staticDemo = !['localhost', '127.0.0.1'].includes(window.location.hostname);
@@ -19,6 +21,7 @@ export class App {
   loading = false;
   error = '';
   result: PredictionResponse | null = null;
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly api = inject(PredictionService);
 
   fieldsIn(group: string) {
@@ -30,8 +33,12 @@ export class App {
     this.api.example().subscribe({
       next: sample => {
         this.values = Object.fromEntries(this.fields.map(field => [field.name, sample[field.name] ?? null]));
+        this.changeDetector.markForCheck();
       },
-      error: () => this.error = 'Example player could not be loaded.',
+      error: () => {
+        this.error = 'Example player could not be loaded.';
+        this.changeDetector.markForCheck();
+      },
     });
   }
 
@@ -63,7 +70,7 @@ export class App {
     }
     this.loading = true;
     this.api.predict(payload).subscribe({
-      next: result => { this.result = result; this.loading = false; },
+      next: result => { this.result = result; this.loading = false; this.changeDetector.markForCheck(); },
       error: err => {
         this.error = `API error ${err.status || ''}: ${err.error?.error || err.message || 'Check Flask terminal'}`;
         this.loading = false;

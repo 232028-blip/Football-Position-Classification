@@ -1,11 +1,17 @@
 """Local inference API for the fitted football position classifier."""
 
 import math
+import os
 from pathlib import Path
 
 import joblib
 import pandas as pd
 from flask import Flask, jsonify, request
+
+if __package__:
+    from .forecast import forecast
+else:
+    from forecast import forecast
 
 BASE = Path(__file__).resolve().parent
 BUNDLE_PATH = BASE / "models" / "model_bundle.joblib"
@@ -23,6 +29,7 @@ CLASSES = [str(value) for value in ENCODER.classes_]
 OPTIONAL_RATINGS = {"goalkeeping_speed", "mentality_composure"}
 
 app = Flask(__name__)
+app.register_blueprint(forecast)
 
 
 @app.get("/health")
@@ -80,4 +87,4 @@ def predict():
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    app.run(host=os.getenv("FLASK_HOST", "127.0.0.1"), port=5000, debug=False)

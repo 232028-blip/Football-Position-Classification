@@ -1,0 +1,20 @@
+name: Full Stack Docker Build
+
+on:
+  push:
+    branches: [main, lab13/next-edition]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker-build:
+    name: Build Angular and Flask
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build both application images
+        run: docker compose build backend frontend

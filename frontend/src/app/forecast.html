@@ -14,8 +14,10 @@
           </select>
         </label>
       </div>
-      <button type="submit" [disabled]="busy() || !query.trim()">Search players</button>
-      <button type="button" class="secondary" [disabled]="busy()" (click)="search(true)">Load example players</button>
+      <div class="forecast-actions">
+        <button type="submit" [disabled]="busy() || !query.trim()">Search players</button>
+        <button type="button" class="secondary" [disabled]="busy()" (click)="search(true)">Load example players</button>
+      </div>
     </form>
     @if (busy()) { <p role="status">Requesting forecast data…</p> }
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
@@ -32,7 +34,7 @@
       </ul>
     }
     @if (result(); as result) {
-      <section class="result" aria-live="polite">
+      <section class="result forecast-result" aria-live="polite">
         <h3>{{ selected()?.name }} · FIFA {{ result.next_edition }} · {{ result.prediction }}</h3>
         <p>Probability of an observed next-edition record: <strong>{{ percent(result.record_probability) }}</strong></p>
         @if (result.prediction === 'No record') {

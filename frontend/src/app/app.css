@@ -23,3 +23,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .tool-nav { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.25rem 0; }
 .snapshot-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 select, input[type="search"] { font: inherit; width: 100%; padding: 0.5rem; }
+.forecast-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+.forecast-result .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.forecast-result ul { columns: 1; padding-inline-start: 1.3rem; }

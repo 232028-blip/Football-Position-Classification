@@ -11,6 +11,31 @@
     </aside>
   }
 
+  @if (!user() && !staticDemo) {
+    <form (ngSubmit)="account('login')">
+      <fieldset>
+        <legend>Research workspace</legend>
+        <p>Sign in to analyse players and save your results. New here? Enter a username and password, then choose Create account.</p>
+        <div class="grid">
+          <label>Username<input name="name" autocomplete="username" required [(ngModel)]="name" placeholder="3–32 lowercase letters, digits, _ or -"></label>
+          <label>Password<input name="password" autocomplete="current-password" type="password" required [(ngModel)]="password" placeholder="At least 10 characters"></label>
+        </div>
+        <div class="tool-nav"><button type="submit">Sign in</button>
+        <button class="secondary" type="button" (click)="account('register')">Create account</button></div>
+        <p role="status">{{ message() }}</p>
+      </fieldset>
+    </form>
+  } @else {
+  @if (user()) {
+    <div class="toolbar"><strong>{{ user() }}</strong>
+      <button class="secondary" (click)="account('results')">Show recent results</button>
+      <button class="secondary" (click)="account('logout')">Sign out</button>
+    </div>
+    <p role="status">{{ message() }}</p>
+    @for (item of history(); track $index) {
+      <p class="saved">{{ item.created }} UTC · {{ item.route }} · <strong>{{ item.label }}</strong></p>
+    }
+  }
   <nav class="tool-nav" aria-label="Player analysis tools">
     <button type="button" [class.secondary]="tool !== 'position'" [attr.aria-pressed]="tool === 'position'" (click)="tool = 'position'">Position classifier</button>
     <button type="button" [class.secondary]="tool !== 'forecast'" [attr.aria-pressed]="tool === 'forecast'" (click)="tool = 'forecast'">Next-edition forecast</button>
@@ -40,7 +65,7 @@
       </fieldset>
     }
     <button type="submit" [disabled]="staticDemo || loading || playerForm.invalid">
-      {{ loading ? 'Predicting…' : 'Run local prediction' }}
+      {{ loading ? 'Predicting…' : 'Predict position' }}
     </button>
   </form>
 
@@ -58,6 +83,7 @@
       }
       <p>{{ result.disclaimer }}</p>
     </section>
+  }
   }
   }
 </main>

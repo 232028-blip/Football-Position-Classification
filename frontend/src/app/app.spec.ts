@@ -7,6 +7,9 @@ describe('App', () => {
     await TestBed.configureTestingModule({ imports: [App], providers: [provideHttpClient()] }).compileComponents();
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain("Create account");
+    fixture.componentInstance.user.set("demo");
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Football position classifier');
     expect(fixture.componentInstance.fields.length).toBe(41);
   });

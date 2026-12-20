@@ -1,6 +1,6 @@
 import { ForecastPanel } from './forecast';
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FEATURES } from './feature-schema';
 import { PredictionResponse, PredictionService } from './prediction.service';
@@ -16,7 +16,40 @@ export class App {
   tool: 'position' | 'forecast' = 'position';
   readonly fields = FEATURES;
   readonly groups = [...new Set(FEATURES.map(field => field.group))];
-  readonly staticDemo = !['localhost', '127.0.0.1'].includes(window.location.hostname);
+  readonly staticDemo = window.location.hostname.endsWith('.github.io');
+  user = signal('');
+  message = signal('');
+  history = signal<{route:string; label:string; created:string}[]>([]);
+  name = '';
+  password = '';
+  async account(action: 'login'|'register'|'logout'|'results'): Promise<void> {
+    this.message.set('');
+    try {
+      const response = await fetch('/api/' + action, action === 'results' ? {} : {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(action === 'logout' ? {} : {name:this.name,password:this.password})
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        if (response.status === 401) this.user.set('');
+        this.message.set(data.error || 'Request failed');
+        return;
+      }
+      if (action === 'register') {
+        this.message.set('Account created. Sign in to start.');
+        return;
+      }
+      this.password = '';
+      this.user.set(data.name || '');
+      this.history.set(data.items || []);
+      if (action === 'logout') {
+        this.result = null;
+        this.tool = 'position';
+        this.name = '';
+        this.values = Object.fromEntries(this.fields.map(field => [field.name,null]));
+      }
+    } catch { this.message.set('Could not reach the PHP service.'); }
+  }
   values: Record<string, number | null> = Object.fromEntries(FEATURES.map(field => [field.name, null]));
   loading = false;
   error = '';

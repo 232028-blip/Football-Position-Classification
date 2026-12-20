@@ -26,3 +26,5 @@ select, input[type="search"] { font: inherit; width: 100%; padding: 0.5rem; }
 .forecast-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
 .forecast-result .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
 .forecast-result ul { columns: 1; padding-inline-start: 1.3rem; }
+.saved {padding:10px;background:white;border-left:3px solid #147962;overflow-wrap:anywhere}
+@media(max-width:620px){.toolbar,.tool-nav{flex-wrap:wrap}}

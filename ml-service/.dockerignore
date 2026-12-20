@@ -1,0 +1,12 @@
+**
+!requirements.txt
+!football_position_classification.py
+!utils.py
+!backend/
+backend/**
+!backend/app.py
+!backend/forecast.py
+!backend/train_forecast.py
+
+!backend/schema.py
+!backend/build_forecast.py

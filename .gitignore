@@ -9,8 +9,6 @@ __pycache__/
 *.token
 *.log
 
-# Keep the public CSV and generated serialized model in the downloadable ZIP,
-# but do not stage them in GitHub by default.
 data/*
 !data/sample_inputs.csv
 models/
@@ -26,3 +24,18 @@ frontend/.cache/
 Thumbs.db
 .env.*
 .venv*/
+!.env.example
+vendor/
+*.sqlite*
+*.joblib
+ml-service/data/FIFA*.csv
+ml-service/output/
+*.tmp
+paper/*.aux
+
+# Private dataset, CI-generated data, manuscript and evidence
+dataset/FIFA*.csv
+dataset/ci/
+paper/
+evidence/
+232028_DevOps_Project.pdf

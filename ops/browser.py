@@ -1,0 +1,26 @@
+import os, secrets
+from playwright.sync_api import sync_playwright, expect
+with sync_playwright() as driver:
+    browser=driver.chromium.launch()
+    page=browser.new_page(viewport={'width':1366,'height':900})
+    page.set_default_timeout(60000)
+    page.goto(os.getenv('APP_ORIGIN','http://localhost:4200'))
+    page.get_by_label('Username').fill('demo_'+secrets.token_hex(4))
+    page.get_by_label('Password').fill(secrets.token_urlsafe(15))
+    def click(name):
+        page.get_by_role('button',name=name,exact=True).click()
+    click('Create account')
+    expect(page.get_by_text('Account created.',exact=False)).to_be_visible()
+    click('Sign in')
+    click('Fill sample player')
+    click('Predict position')
+    page.get_by_text('Predicted position:',exact=False).wait_for()
+    page.screenshot(path='evidence/position.png',full_page=True)
+    click('Next-edition forecast')
+    click('Load example players')
+    page.locator('.snapshot-list button').first.click()
+    page.locator('.forecast-result').wait_for()
+    click('Show recent results')
+    expect(page.locator('.saved')).to_have_count(2)
+    page.screenshot(path='evidence/forecast.png',full_page=True)
+    browser.close()

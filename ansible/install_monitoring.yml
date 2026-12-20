@@ -1,0 +1,21 @@
+- name: Ensure every runtime has curl
+  hosts: containers
+  gather_facts: false
+  tasks:
+    - name: Install curl only when absent
+      ansible.builtin.raw: |
+        set -e
+        if ! command -v curl >/dev/null; then
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl
+          echo INSTALLED_CURL
+        fi
+      register: installation
+      changed_when: "'INSTALLED_CURL' in installation.stdout"
+    - name: Verify executable
+      ansible.builtin.raw: curl --version
+      register: check
+      changed_when: false
+    - name: Record version
+      ansible.builtin.debug:
+        msg: "{{ check.stdout_lines[0] }}"

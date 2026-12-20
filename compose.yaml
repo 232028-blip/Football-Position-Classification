@@ -1,34 +1,45 @@
-name: football-lab13
 services:
-  backend:
+  ml:
+    container_name: fifa-ml
+    image: fifa-ml:${VERSION:-v1.0.0}
     build:
-      context: .
-      dockerfile: backend/Dockerfile
+      context: ./ml-service
+      additional_contexts:
+        dataset: ${DATASET_DIR:-./dataset}
+      tags: ["fifa-ml:latest"]
     environment:
-      FLASK_HOST: 0.0.0.0
-    ports:
-      - "127.0.0.1:5000:5000"
-    volumes:
-      - ./backend/models:/app/backend/models:ro
+      MODEL_DIR: ${MODEL_DIR:-/app/backend/models}
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health')"]
+      test: ["CMD","python","-c","import urllib.request;urllib.request.urlopen('http://localhost:5000/health')"]
       interval: 5s
-      timeout: 3s
-      retries: 10
-  frontend:
-    build: ./frontend
-    ports:
-      - "127.0.0.1:4200:80"
-    depends_on:
-      backend:
-        condition: service_healthy
-  trainer:
-    profiles: [training]
+      retries: 24
+    restart: unless-stopped
+  api:
+    container_name: fifa-api
+    image: fifa-api:${VERSION:-v1.0.0}
     build:
-      context: .
-      dockerfile: backend/Dockerfile
-    volumes:
-      - ./data:/app/data:ro
-      - ./backend/models:/app/backend/models
-      - ./output:/app/output
-    command: ["python", "football_position_classification.py", "--experiment", "baseline"]
+      context: ./backend-php
+      tags: ["fifa-api:latest"]
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4200}
+      ML_URL: ${ML_URL:-http://ml:5000}
+      DB_PATH: ${DB_PATH:-/state/app.sqlite}
+    volumes: ["records:/state"]
+    depends_on:
+      ml: {condition: service_healthy}
+    restart: unless-stopped
+  web:
+    container_name: fifa-web
+    image: fifa-web:${VERSION:-v1.0.0}
+    build:
+      context: ./frontend
+      tags: ["fifa-web:latest"]
+    ports: ["${PORT:-4200}:80"]
+    depends_on: [api]
+    restart: unless-stopped
+networks:
+  default:
+    name: fifa-research
+    driver: bridge
+volumes:
+  records:

@@ -1,0 +1,32 @@
+name: Synthetic fixture integration (free CI)
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATASET_DIR: ./dataset/ci
+    steps:
+      - uses: actions/checkout@v4
+      - run: python dataset/make_ci_fixture.py
+      - run: docker compose up -d --build --wait
+      - run: |
+          mkdir -p evidence
+          docker compose ps | tee evidence/compose.txt
+          curl --retry 15 --retry-all-errors -fsS http://localhost:4200/api/health
+          python ops/e2e.py
+      - run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python ops/browser.py
+          echo "Browser integration passed (synthetic fixture)"
+      - run: |
+          pip install ansible-core docker
+          ansible-galaxy collection install community.docker
+          bash ops/monitor.sh
+      - if: always()
+        run: docker compose logs --no-color --tail=60
+      - if: always()
+        run: docker compose down -v

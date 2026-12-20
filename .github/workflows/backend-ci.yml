@@ -1,0 +1,25 @@
+name: PHP checks
+on:
+  push:
+    paths: ['backend-php/**']
+  pull_request:
+    paths: ['backend-php/**']
+permissions:
+  contents: read
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend-php
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, mbstring, dom, xml, xmlwriter
+          tools: composer
+      - run: composer install --prefer-dist --no-interaction
+      - run: find public tests policy.php -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: vendor/bin/phpstan analyse public policy.php --level=2
+      - run: vendor/bin/phpunit --bootstrap vendor/autoload.php tests --log-junit junit.xml

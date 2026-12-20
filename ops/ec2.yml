@@ -11,8 +11,12 @@ Parameters:
     Type: String
     AllowedPattern: '[0-9.]+/32'
   Ubuntu:
-    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
-    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+    Type: AWS::EC2::Image::Id
+    Description: Ubuntu 24.04 AMD64 AMI verified Free Tier eligible by the preflight script
+  InstanceType:
+    Type: String
+    Default: m7i-flex.large
+    AllowedValues: [m7i-flex.large, c7i-flex.large]
 Resources:
   Rules:
     Type: AWS::EC2::SecurityGroup
@@ -41,12 +45,12 @@ Resources:
     Properties:
       ImageId: !Ref Ubuntu
       KeyName: !Ref Key
-      InstanceType: t3.large
+      InstanceType: !Ref InstanceType
       IamInstanceProfile: !Ref Profile
       MetadataOptions: {HttpTokens: required}
       BlockDeviceMappings:
         - DeviceName: /dev/sda1
-          Ebs: {VolumeSize: 32, VolumeType: gp3, Encrypted: true}
+          Ebs: {VolumeSize: 32, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true}
       NetworkInterfaces:
         - DeviceIndex: '0'
           AssociatePublicIpAddress: true

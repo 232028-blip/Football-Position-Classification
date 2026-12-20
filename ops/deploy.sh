@@ -1,5 +1,10 @@
 #!/bin/bash
 set -euo pipefail
+export AWS_PAGER=""
+: "${AWS_REGION:?Set AWS_REGION}"
+plan=$(aws freetier get-account-plan-state --region us-east-1 --output json)
+jq -e '.accountPlanType == "FREE" and .accountPlanStatus == "ACTIVE" and .accountPlanRemainingCredits.unit == "USD" and .accountPlanRemainingCredits.amount > 0' <<<"$plan" >/dev/null || { echo "An active Free account with credit is required." >&2; exit 1; }
+export APP_ORIGIN
 [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
 [[ "$APP_ORIGIN" =~ ^https?://[A-Za-z0-9.-]+$ ]]
 [[ "$GITHUB_REPOSITORY" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ ]]
@@ -9,7 +14,8 @@ cd /opt/fifa
 git init -q
 git fetch --depth=1 https://github.com/$GITHUB_REPOSITORY.git $GITHUB_SHA
 git checkout --detach FETCH_HEAD
-printf '%s\\n' 'APP_ORIGIN=$APP_ORIGIN' 'PORT=80' > .env
+printf '%s\\n' 'APP_ORIGIN=$APP_ORIGIN' 'PORT=80' 'DATASET_DIR=./dataset/ci' > .env
+python3 dataset/make_ci_fixture.py
 bash ops/monitor-ec2.sh"
 params=$(jq -n --arg script "$script" '{commands:[$script],executionTimeout:["3300"]}')
 id=$(aws ssm send-command --document-name AWS-RunShellScript --instance-ids "$INSTANCE" --parameters "$params" --query Command.CommandId --output text)

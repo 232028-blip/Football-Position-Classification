@@ -27,6 +27,7 @@ def prepare_snapshots(raw, threshold=THRESHOLD):
     ).drop_duplicates(keys)
     source = source.sort_values(keys).copy()
     source["short_name"] = source["short_name"].fillna("Unknown player")
+    source["long_name"] = source.get("long_name", source["short_name"]).fillna(source["short_name"])
     primary = source["player_positions"].str.split(",").str[0]
     source["position_group"] = primary.map(get_position_group).fillna("Unknown")
     for group in POSITION_GROUPS:
@@ -180,7 +181,7 @@ def save_bundle(source, test, features, models):
         matches = test[predicted == outcome].nlargest(1, "overall")
         examples.extend(int(value) for value in matches["player_id"])
     # Keep current snapshots from this retrospective study, with no future labels in the artifact.
-    serving_rows = source[source["fifa_version"] <= 22][list(dict.fromkeys([*COLUMNS, *features]))]
+    serving_rows = source[source["fifa_version"] <= 22][list(dict.fromkeys([*COLUMNS, "long_name", *features]))]
     MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
     staging = MODEL_PATH.with_suffix(".tmp")
     joblib.dump({"availability": models[0], "change": models[1], "features": features,
@@ -195,9 +196,9 @@ def main():
     parser.add_argument("--sensitivity", action="store_true",
                         help="Evaluate prespecified thresholds of two and four points on validation only.")
     args = parser.parse_args()
-    raw = pd.read_csv(args.data, usecols=list(set(COLUMNS + [
-        "fifa_update_date", "fifa_update", *CURRENT
-    ])), low_memory=False)
+    raw = pd.read_csv(args.data, usecols=lambda name: name in set(COLUMNS + [
+        "fifa_update_date", "fifa_update", "long_name", *CURRENT
+    ]), low_memory=False)
     source = prepare_snapshots(raw)
     usable = source[source["eligible"]]
     train = usable[usable["fifa_version"] <= 20]

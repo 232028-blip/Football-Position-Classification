@@ -11,11 +11,11 @@ export APP_ORIGIN
 script="set -eu
 mkdir -p /opt/fifa
 cd /opt/fifa
+echo \"13389f463935d257e92811eebbd50405df1a982aa45233a63d1ce075daca133e  /opt/fifa-private-dataset/FIFA_Male_Players_2015_2023.csv\" | sha256sum -c -
 git init -q
 git fetch --depth=1 https://github.com/$GITHUB_REPOSITORY.git $GITHUB_SHA
 git checkout --detach FETCH_HEAD
-printf '%s\\n' 'APP_ORIGIN=$APP_ORIGIN' 'PORT=80' 'DATASET_DIR=./dataset/ci' > .env
-python3 dataset/make_ci_fixture.py
+printf '%s\\n' 'APP_ORIGIN=$APP_ORIGIN' 'PORT=80' 'DATASET_DIR=/opt/fifa-private-dataset' > .env
 bash ops/monitor-ec2.sh"
 params=$(jq -n --arg script "$script" '{commands:[$script],executionTimeout:["3300"]}')
 id=$(aws ssm send-command --document-name AWS-RunShellScript --instance-ids "$INSTANCE" --parameters "$params" --query Command.CommandId --output text)

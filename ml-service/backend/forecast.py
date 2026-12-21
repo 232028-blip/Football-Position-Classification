@@ -1,6 +1,7 @@
 """Next-edition inference for FIFA snapshots and TreeSHAP explanations."""
 from functools import lru_cache
 from pathlib import Path
+import unicodedata
 
 import joblib
 import numpy as np
@@ -60,6 +61,11 @@ def explain(bundle, stage, row, label):
     }
 
 
+def normalize_name(value):
+    return "".join(c for c in unicodedata.normalize("NFKD", str(value).casefold())
+                   if not unicodedata.combining(c))
+
+
 def player_summary(row):
     return {
         "id": int(row.player_id),
@@ -75,18 +81,22 @@ def players():
     if not MODEL_PATH.is_file():
         return jsonify(error="Forecast model unavailable. Run the forecast training command."), 503
     bundle = load_bundle()
-    query = request.args.get("q", "").strip()[:100].casefold()
+    query = normalize_name(request.args.get("q", "").strip()[:100])
     source = bundle["players"]
+    edition = request.args.get("edition")
+    if edition:
+        source = source.loc[source["fifa_version"].astype(str) == edition]
     if query:
-        match = (source["short_name"].str.casefold().str.contains(query, regex=False)
+        match = (source["short_name"].map(normalize_name).str.contains(query, regex=False)
                  | source["player_id"].astype(str).eq(query))
+        if "long_name" in source:
+            match |= source["long_name"].fillna("").map(normalize_name).str.contains(query, regex=False)
         source = source.loc[match]
     else:
         source = source[source["player_id"].isin(bundle["examples"])]
     source = source.sort_values(["fifa_version", "overall"], ascending=False)
-    source = source.drop_duplicates("player_id") if not request.args.get("edition") else source.loc[
-        source["fifa_version"].astype(str) == request.args["edition"]
-    ]
+    if not edition:
+        source = source.drop_duplicates("player_id")
     return jsonify([player_summary(row) for row in source[COLUMNS].head(20).itertuples(index=False)])
 
 
